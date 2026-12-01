@@ -396,12 +396,42 @@ const ShopMain = () => {
                 Home
               </Link>
               <ChevronRight className="w-3 h-3 text-gray-300" />
-              <span className="text-black font-sm">Shop</span>
+              <Link
+                to="/shop"
+                onClick={() => {
+                  setSearchParams({});
+                  setFilters({
+                    sort: "price_asc",
+                    category: "",
+                    minPrice: 0,
+                    maxPrice: 10000,
+                    color: "",
+                    size: "",
+                    tags: "",
+                  });
+                  setCurrentPage(1);
+                }}
+                className={`transition ${
+                  searchQuery
+                    ? "text-gray-500 hover:text-black cursor-pointer"
+                    : "text-black font-sm"
+                }`}
+              >
+                Shop
+              </Link>
               {searchQuery && (
                 <>
                   <ChevronRight className="w-3 h-3 text-gray-300" />
-                  <span className="text-black font-medium truncate max-w-[150px]">
+                  <span className="inline-flex items-center gap-1 text-black font-medium truncate max-w-[180px]">
                     Search: "{searchQuery}"
+                    <button
+                      type="button"
+                      onClick={() => setSearchParams({})}
+                      aria-label="Clear search"
+                      className="text-gray-400 hover:text-black cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </span>
                 </>
               )}
