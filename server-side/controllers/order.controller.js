@@ -7,8 +7,15 @@ const Product = require("../models/product.model");
 // @access  Private
 const placeOrder = asyncHandler(async (req, res) => {
   try {
-    const { orderItems, shippingAddress, paymentMethod, totalAmount } =
-      req.body;
+    const {
+      orderItems,
+      shippingAddress,
+      paymentMethod,
+      totalAmount,
+      deliveryMethod,
+      orderNotes,
+      discountAmount,
+    } = req.body;
 
     // Ensure all required fields are provided
     if (!orderItems || orderItems.length === 0) {
@@ -36,6 +43,10 @@ const placeOrder = asyncHandler(async (req, res) => {
       }
     }
 
+    const trackingNumber = `ZUD-${Date.now().toString().slice(-6)}-${Math.floor(
+      100 + Math.random() * 900
+    )}`;
+
     // Create a new order document
     const newOrder = new Order({
       user: req.user.id, // Get user ID from the request, set by the 'protect' middleware
@@ -43,8 +54,24 @@ const placeOrder = asyncHandler(async (req, res) => {
       shippingAddress: shippingAddress,
       paymentMethod: paymentMethod,
       totalAmount: totalAmount,
-      paymentStatus: "Pending", // Set payment status as "Pending"
-      orderStatus: "Processing", // Set order status as "Processing"
+      deliveryMethod: deliveryMethod || "Standard",
+      orderNotes: orderNotes || "",
+      discountAmount: discountAmount || 0,
+      paymentStatus: paymentMethod === "COD" ? "Pending" : "Paid",
+      orderStatus: "Processing",
+      trackingNumber,
+      trackingHistory: [
+        {
+          status: "Order Placed",
+          location: "Online Store",
+          note: "Order confirmed and payment verified.",
+        },
+        {
+          status: "Processing",
+          location: "Zudio Central Hub",
+          note: "Items are being packed for dispatch.",
+        },
+      ],
     });
 
     // Save the order in the database
@@ -72,9 +99,11 @@ const placeOrder = asyncHandler(async (req, res) => {
 // @access  Private
 const getUserOrders = asyncHandler(async (req, res) => {
   try {
-    const orders = await Order.find({ user: req.user.id }).sort({
-      createdAt: -1,
-    });
+    const orders = await Order.find({ user: req.user.id })
+      .populate("orderItems.product", "name price images brand")
+      .sort({
+        createdAt: -1,
+      });
 
     if (!orders || orders.length === 0) {
       return res.status(200).json([]);
@@ -179,10 +208,55 @@ const deleteOrder = asyncHandler(async (req, res) => {
 });
 
 
+// @desc    Request return & refund for an order
+// @route   PUT /orders/:id/return
+// @access  Private
+const requestOrderReturn = asyncHandler(async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const order = await Order.findById(id);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    if (order.user.toString() !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Not authorized for this order" });
+    }
+
+    if (order.returnStatus && order.returnStatus !== "None") {
+      return res
+        .status(400)
+        .json({ message: `Return already ${order.returnStatus.toLowerCase()}` });
+    }
+
+    order.returnStatus = "Requested";
+    order.returnReason = reason || "Size / fit issue";
+    order.refundStatus = "Processing";
+    order.refundAmount = order.totalAmount;
+    order.trackingHistory.push({
+      status: "Return Requested",
+      location: "Customer Portal",
+      note: order.returnReason,
+    });
+
+    const updated = await order.save();
+    res.status(200).json({
+      message: "Return & refund request submitted",
+      order: updated,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error, please try again later" });
+  }
+});
+
 module.exports = {
   placeOrder,
   getUserOrders,
   getOrderById,
   updateOrderStatus,
   deleteOrder,
+  requestOrderReturn,
 };

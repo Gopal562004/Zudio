@@ -78,3 +78,21 @@ export const deleteOrder = async (orderId) => {
   const response = await axios.delete(`${API_URL}/${orderId}`, config);
   return response.data;
 };
+
+// Request return & refund for an order
+export const requestOrderReturn = async (orderId, reason) => {
+  const token = getToken();
+  const config = {
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  };
+
+  const response = await axios.put(
+    `${API_URL}/${orderId}/return`,
+    { reason },
+    config
+  );
+  return response.data;
+};

@@ -37,6 +37,26 @@ const productSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    sku: {
+      type: String,
+      default: "",
+    },
+    material: {
+      type: String,
+      default: "100% Cotton",
+    },
+    fit: {
+      type: String,
+      default: "Regular Fit",
+    },
+    care: {
+      type: String,
+      default: "Machine wash cold, gentle cycle",
+    },
+    highlights: {
+      type: [String],
+      default: [],
+    },
     stock: {
       type: Number,
       required: [true, "Stock is required"],

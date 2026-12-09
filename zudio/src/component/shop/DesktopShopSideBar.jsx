@@ -227,10 +227,13 @@ const ShopSideBar = ({ onFilterChange }) => {
           "Categories",
           [
             "Bags",
+            "Footwear",
             "Hoodies",
             "Jackets",
+            "Jeans",
             "Men",
             "Sweatshirts",
+            "Trousers",
             "Tshirts",
             "Women",
           ],

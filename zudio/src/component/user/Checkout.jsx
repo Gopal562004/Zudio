@@ -48,6 +48,10 @@ const Checkout = () => {
   const [selectedAddressIdx, setSelectedAddressIdx] = useState(-1);
   const [shippingAddress, setShippingAddress] = useState(emptyAddress);
   const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [deliveryMethod, setDeliveryMethod] = useState("Standard");
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState("");
+  const [orderNotes, setOrderNotes] = useState("");
   const [locatingGps, setLocatingGps] = useState(false);
 
   useEffect(() => {
@@ -168,9 +172,32 @@ const Checkout = () => {
     (sum, item) => sum + (item.product?.price || 0) * (item.quantity || 1),
     0
   );
-  const shipping = subtotal > 999 || subtotal === 0 ? 0 : 79;
-  const tax = parseFloat((subtotal * 0.08).toFixed(2));
-  const totalAmount = parseFloat((subtotal + shipping + tax).toFixed(2));
+  const discountAmount =
+    appliedPromo === "ZUDIO10"
+      ? Math.round(subtotal * 0.1)
+      : appliedPromo === "FIRST50"
+      ? Math.min(50, subtotal)
+      : 0;
+  const shipping =
+    deliveryMethod === "Express"
+      ? 149
+      : subtotal > 999 || subtotal === 0
+      ? 0
+      : 79;
+  const tax = parseFloat(((subtotal - discountAmount) * 0.08).toFixed(2));
+  const totalAmount = parseFloat(
+    Math.max(0, subtotal - discountAmount + shipping + tax).toFixed(2)
+  );
+
+  const handleApplyPromo = () => {
+    const code = promoCode.trim().toUpperCase();
+    if (code === "ZUDIO10" || code === "FIRST50") {
+      setAppliedPromo(code);
+      toast.success(`Promo code ${code} applied!`);
+    } else {
+      toast.error("Invalid promo code. Try ZUDIO10 or FIRST50.");
+    }
+  };
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
@@ -191,6 +218,9 @@ const Checkout = () => {
         orderItems,
         shippingAddress,
         paymentMethod,
+        deliveryMethod,
+        orderNotes,
+        discountAmount,
         totalAmount,
       });
 
@@ -395,6 +425,58 @@ const Checkout = () => {
             </div>
           </div>
 
+          {/* Delivery Speed & Instructions */}
+          <div className="border border-neutral-200 p-5 sm:p-6 bg-white space-y-4">
+            <div className="flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              <h2 className="text-sm uppercase tracking-wider font-semibold">
+                Delivery Option & Notes
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                {
+                  id: "Standard",
+                  label: "Standard Delivery (2–5 Days)",
+                  price: subtotal > 999 ? "FREE" : "₹79",
+                },
+                {
+                  id: "Express",
+                  label: "Express Delivery (1–2 Days)",
+                  price: "₹149",
+                },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDeliveryMethod(opt.id)}
+                  className={`p-3.5 border text-left transition-colors cursor-pointer ${
+                    deliveryMethod === opt.id
+                      ? "border-black bg-neutral-50"
+                      : "border-neutral-200 hover:border-neutral-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      {opt.id}
+                    </span>
+                    <span className="text-xs font-bold">{opt.price}</span>
+                  </div>
+                  <p className="text-xs text-neutral-500 mt-1">{opt.label}</p>
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="text"
+              placeholder="Delivery instructions (optional, e.g. Call on arrival)"
+              value={orderNotes}
+              onChange={(e) => setOrderNotes(e.target.value)}
+              className="w-full border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-black"
+            />
+          </div>
+
           {/* Payment Method */}
           <div className="border border-neutral-200 p-5 sm:p-6 bg-white space-y-4">
             <div className="flex items-center gap-2">
@@ -464,6 +546,24 @@ const Checkout = () => {
               ))}
             </div>
 
+            {/* Promo Code */}
+            <div className="flex gap-2 border-t border-neutral-200 pt-4">
+              <input
+                type="text"
+                placeholder="Promo code (ZUDIO10 or FIRST50)"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                className="flex-1 border border-neutral-300 bg-white px-3 py-2 text-xs outline-none focus:border-black"
+              />
+              <button
+                type="button"
+                onClick={handleApplyPromo}
+                className="px-4 py-2 border border-black text-xs uppercase tracking-wider font-semibold hover:bg-black hover:text-white transition cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+
             <div className="space-y-2 text-sm border-t border-neutral-200 pt-4">
               <div className="flex justify-between">
                 <span className="text-neutral-600">Subtotal</span>
@@ -471,6 +571,12 @@ const Checkout = () => {
                   ₹{subtotal.toLocaleString("en-IN")}
                 </span>
               </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Promo ({appliedPromo})</span>
+                  <span>-₹{discountAmount.toLocaleString("en-IN")}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-neutral-600 flex items-center gap-1">
                   <Truck className="w-4 h-4" />

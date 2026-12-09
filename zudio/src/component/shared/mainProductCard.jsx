@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 import { useLocation, useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import { useCartDrawer } from "./CartDrawerContext";
 import { addItemToCart, updateCartItem } from "../../mongo/cartServices";
-import { getProducts } from "../../mongo/productServices";
+import { getProducts, getProductById } from "../../mongo/productServices";
 import {
   getWishlist,
   addToWishlist,
@@ -39,35 +40,58 @@ const MainProductCard = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const product = location.state?.product || {
-    _id: "678d007791fa06593fad30ba",
-    name: "adidas Cap",
-    description: "Product Description",
-    price: 29.99,
-    brand: "adidas",
-    category: "HATS",
-    size: ["M"],
-    stock: 42,
-    images: [
-      "https://assets.adidas.com/images/w_600,f_auto,q_auto/5d435d60d6d84f269e9bacfa014fcf3b_9366/Logo_Baseball_Cap_Black_GR9691_01_standard.jpg",
-      "https://cdn.pixelspray.io/v2/black-bread-289bfa/XUefL6/wrkr/t.resize(h:1355,w:1080)/data/mothercare/07092022img/410264668001_2.jpg",
-    ],
-    avgRating: 0,
-    numReviews: 0,
-    ratings: [],
-    createdAt: "2025-01-19T13:39:03.984Z",
-    updatedAt: "2025-01-28T19:31:43.694Z",
-    __v: 2,
-  };
-
-  console.log("current pro:", product);
+  const [product, setProduct] = useState(
+    location.state?.product || {
+      _id: productId || "loading",
+      name: "Loading Product...",
+      description: "",
+      price: 0,
+      brand: "Zudio",
+      category: "",
+      size: ["S", "M", "L", "XL"],
+      color: [],
+      tags: [],
+      stock: 0,
+      images: ["/images/prod-graphic-tee.jpg"],
+      avgRating: 0,
+      numReviews: 0,
+      updatedAt: new Date().toISOString(),
+    }
+  );
 
   const [quantity, setQuantity] = useState(1);
   const [isInCart, setIsInCart] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [wishlist, setWishlist] = useState([]);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(product.size[0]);
+  const [selectedSize, setSelectedSize] = useState(product.size?.[0] || "M");
+  const [activeTab, setActiveTab] = useState("details");
+  const [notFound, setNotFound] = useState(false);
+  const [zoomPos, setZoomPos] = useState(null);
+  const { refreshCart, openDrawer } = useCartDrawer();
+
+  useEffect(() => {
+    setNotFound(false);
+    if (location.state?.product) {
+      setProduct(location.state.product);
+      setSelectedSize(location.state.product.size?.[0] || "M");
+      setSelectedImage(0);
+    } else if (productId) {
+      getProductById(productId)
+        .then((data) => {
+          const loaded = data?.product || data;
+          if (loaded?._id) {
+            setProduct(loaded);
+            setSelectedSize(loaded.size?.[0] || "M");
+          } else {
+            setNotFound(true);
+          }
+        })
+        .catch(() => {
+          setNotFound(true);
+        });
+    }
+  }, [productId, location.state]);
 
   useEffect(() => {
     const fetchRelated = async () => {
@@ -96,7 +120,9 @@ const MainProductCard = () => {
       let res = await addItemToCart(product._id, quantity);
       console.log(res);
       setIsInCart(true);
+      await refreshCart();
       toast.success("Added to cart!");
+      openDrawer();
     } catch (error) {
       toast.error(error?.message || "Could not add item to cart.");
     }
@@ -124,7 +150,9 @@ const MainProductCard = () => {
   };
 
   const handleBuyNow = () => {
-    navigate("/checkout", { state: { product, quantity } });
+    navigate("/checkout", {
+      state: { product, quantity, size: selectedSize },
+    });
   };
 
   const handleToggleWishlist = async (productId) => {
@@ -179,6 +207,25 @@ const MainProductCard = () => {
     }
   };
 
+  if (notFound) {
+    return (
+      <div className="min-h-[60vh] bg-white flex flex-col items-center justify-center px-4 text-center">
+        <h2 className="text-xl font-semibold text-neutral-900">
+          Product not found
+        </h2>
+        <p className="text-xs text-neutral-500 mt-1 mb-5">
+          This item may have been updated or removed from the catalog.
+        </p>
+        <Link
+          to="/shop"
+          className="bg-black text-white px-6 py-2.5 text-xs uppercase tracking-wider font-semibold"
+        >
+          Browse All Products
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white">
       {/* Compact Header/Breadcrumb */}
@@ -207,7 +254,17 @@ const MainProductCard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
           {/* Product Images - Compact */}
           <div className="space-y-2 sm:space-y-3">
-            <div className="relative aspect-square overflow-hidden rounded">
+            <div
+              data-cursor="ZOOM"
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                setZoomPos({ x, y });
+              }}
+              onMouseLeave={() => setZoomPos(null)}
+              className="relative aspect-square overflow-hidden rounded border border-neutral-100 bg-neutral-50"
+            >
               <button
                 onClick={() => handleImageNavigation("prev")}
                 className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-white/90 p-1.5 sm:p-2 rounded-full shadow-xs hover:bg-white transition"
@@ -218,7 +275,15 @@ const MainProductCard = () => {
               <img
                 src={product.images[selectedImage]}
                 alt={product.name}
-                className="w-full h-full object-contain p-4 sm:p-8"
+                style={
+                  zoomPos
+                    ? {
+                        transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                        transform: "scale(2.1)",
+                      }
+                    : undefined
+                }
+                className="w-full h-full object-contain p-4 sm:p-8 transition-transform duration-150 ease-out"
               />
 
               <button
@@ -348,7 +413,7 @@ const MainProductCard = () => {
               </p>
             </div>
 
-            {/* Product Specifications Grid - Compact */}
+            {/* Product Specifications Grid - Dynamic */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-gray-100 pt-4">
               <div className="space-y-0.5">
                 <div className="flex items-center space-x-1.5">
@@ -369,16 +434,93 @@ const MainProductCard = () => {
               <div className="space-y-0.5">
                 <div className="flex items-center space-x-1.5">
                   <Calendar className="w-3.5 h-3.5 text-gray-500" />
-                  <span className="text-xs font-medium">Updated</span>
+                  <span className="text-xs font-medium">SKU</span>
                 </div>
-                <p className="text-sm">
-                  {new Date(product.updatedAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                <p className="text-sm font-mono">
+                  {product.sku || `ZUD-${product._id?.slice(-5).toUpperCase()}`}
                 </p>
               </div>
+            </div>
+
+            {/* Dynamic Color Badges */}
+            {product.color?.length > 0 && (
+              <div className="space-y-1.5 border-t border-gray-100 pt-4">
+                <span className="text-xs font-medium text-neutral-700">
+                  Available Colors
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {product.color.map((clr) => (
+                    <span
+                      key={clr}
+                      className="px-2.5 py-1 text-xs border border-neutral-300 bg-neutral-50 text-neutral-800"
+                    >
+                      {clr}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Dynamic Details / Fabric & Care / Shipping Tabs */}
+            <div className="border-t border-gray-100 pt-4">
+              <div className="flex border-b border-neutral-200 gap-4 mb-3">
+                {[
+                  { id: "details", label: "Highlights" },
+                  { id: "fabric", label: "Fabric & Care" },
+                  { id: "shipping", label: "Delivery & Returns" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`pb-2 text-xs uppercase tracking-wider font-semibold border-b-2 transition-colors cursor-pointer ${
+                      activeTab === tab.id
+                        ? "border-black text-black"
+                        : "border-transparent text-neutral-400 hover:text-black"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {activeTab === "details" && (
+                <div className="text-xs text-neutral-600 space-y-1.5">
+                  <p>
+                    <strong className="text-neutral-900">Fit:</strong>{" "}
+                    {product.fit || "Regular Fit"}
+                  </p>
+                  {product.highlights?.length > 0 ? (
+                    <ul className="list-disc pl-4 space-y-1">
+                      {product.highlights.map((hl, i) => (
+                        <li key={i}>{hl}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>{product.description}</p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "fabric" && (
+                <div className="text-xs text-neutral-600 space-y-1.5">
+                  <p>
+                    <strong className="text-neutral-900">Material:</strong>{" "}
+                    {product.material || "100% Cotton"}
+                  </p>
+                  <p>
+                    <strong className="text-neutral-900">Care:</strong>{" "}
+                    {product.care || "Machine wash cold gentle cycle"}
+                  </p>
+                </div>
+              )}
+
+              {activeTab === "shipping" && (
+                <div className="text-xs text-neutral-600 space-y-1.5">
+                  <p>Free standard shipping on orders over ₹999 (2–5 business days).</p>
+                  <p>14-day easy return & refund from your My Orders dashboard.</p>
+                </div>
+              )}
             </div>
 
             {/* Size Selection - Compact */}

@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { CiUser, CiSearch, CiHeart, CiShoppingCart } from "react-icons/ci";
 import { AiOutlineMenu, AiOutlineClose } from "react-icons/ai";
 import { ArrowLeft, ArrowUpRight, Clock, TrendingUp, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { useCartDrawer } from "./CartDrawerContext";
 import { getProducts } from "../../mongo/productServices";
 
 const TRENDING_TERMS = [
@@ -30,6 +31,7 @@ const RECENT_KEY = "zudio_recent_searches";
 
 const Header = () => {
   const { user, logout } = useAuth();
+  const { openDrawer, itemCount } = useCartDrawer();
   const [isOpen, setIsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -48,6 +50,14 @@ const Header = () => {
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const currentPath = `${location.pathname}${location.search}`;
+  const saveReturnPath = () => {
+    if (!location.pathname.startsWith("/auth")) {
+      sessionStorage.setItem("zudio_redirect_after_login", currentPath);
+    }
+  };
 
   const toggleMenu = () => {
     setIsOpen((prev) => !prev);
@@ -301,15 +311,23 @@ const Header = () => {
                       <>
                         <Link
                           to="/auth/login"
+                          state={{ from: currentPath }}
                           className="block px-4 py-2.5 text-xs uppercase tracking-wider font-semibold text-neutral-900 hover:bg-neutral-100 transition"
-                          onClick={() => setUserMenuOpen(false)}
+                          onClick={() => {
+                            saveReturnPath();
+                            setUserMenuOpen(false);
+                          }}
                         >
                           Login
                         </Link>
                         <Link
                           to="/auth/signup"
+                          state={{ from: currentPath }}
                           className="block px-4 py-2.5 text-xs uppercase tracking-wider font-medium text-neutral-600 hover:bg-neutral-100 transition border-t border-neutral-100"
-                          onClick={() => setUserMenuOpen(false)}
+                          onClick={() => {
+                            saveReturnPath();
+                            setUserMenuOpen(false);
+                          }}
                         >
                           Create Account
                         </Link>
@@ -329,18 +347,19 @@ const Header = () => {
               </Link>
 
               {/* Cart */}
-              <Link
-                className="relative p-2 hover:bg-gray-100 rounded-none transition"
-                to="/cart"
-                aria-label="Cart"
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="relative p-2 hover:bg-gray-100 rounded-none transition cursor-pointer"
+                aria-label="Open Cart"
               >
                 <CiShoppingCart size={20} />
-                {user?.cartCount > 0 && (
+                {itemCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-4 h-4 text-[10px] bg-black text-white rounded-full flex items-center justify-center">
-                    {user.cartCount}
+                    {itemCount}
                   </span>
                 )}
-              </Link>
+              </button>
             </div>
           </div>
         </div>

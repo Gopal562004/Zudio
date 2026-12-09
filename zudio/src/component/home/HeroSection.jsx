@@ -88,6 +88,7 @@ const HeroSection = () => {
 
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 mt-5 sm:mt-7">
           <button
+            data-cursor="SHOP"
             onClick={() => navigate(active.ctaLink)}
             className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-white text-black text-[11px] sm:text-sm uppercase tracking-wider font-semibold rounded-none hover:bg-black hover:text-white border border-white transition-colors duration-200 cursor-pointer"
           >
@@ -95,6 +96,7 @@ const HeroSection = () => {
             <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
           <button
+            data-cursor="EXPLORE"
             onClick={() => navigate(active.secondaryLink)}
             className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-transparent text-white text-[11px] sm:text-sm uppercase tracking-wider font-medium rounded-none border border-white/60 hover:border-white hover:bg-white/10 transition-colors duration-200 cursor-pointer"
           >

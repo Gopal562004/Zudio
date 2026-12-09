@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { registerUser } from "../../mongo/authServices";
 import { useAuth } from "./AuthContext";
 import { toast } from "react-toastify";
@@ -14,7 +14,16 @@ const Signup = () => {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+
+  const getRedirectTarget = () => {
+    const target =
+      location.state?.from ||
+      sessionStorage.getItem("zudio_redirect_after_login") ||
+      "/";
+    return target.startsWith("/auth") ? "/" : target;
+  };
 
   const validateForm = () => {
     const formErrors = {};
@@ -51,8 +60,10 @@ const Signup = () => {
       if (data?.token) {
         login(data.token);
       }
+      const redirectTo = getRedirectTarget();
+      sessionStorage.removeItem("zudio_redirect_after_login");
       toast.success("Account created successfully!");
-      navigate(data?.token ? "/" : "/auth/login");
+      navigate(data?.token ? redirectTo : "/auth/login", { replace: true });
     } catch (error) {
       toast.error(error?.message || "Signup failed. Please try again.");
     } finally {

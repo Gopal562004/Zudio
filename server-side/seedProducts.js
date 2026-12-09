@@ -1,13 +1,24 @@
+const dns = require("dns");
 const mongoose = require("mongoose");
 const dotenv = require("dotenv");
 const Product = require("./models/product.model");
 
 dotenv.config();
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
-// Every product has a 100% unique image (no repeated images across any product)
+// Item-only studio product photos (no human models), 100% unique per product
 const zudioProducts = [
   {
     name: "Beige Ribbed Knit Sweater",
+    sku: "ZUD-SW-101",
+    material: "100% Combed Cotton Knit (310 GSM)",
+    fit: "Relaxed Drop-Shoulder Fit",
+    care: "Machine wash cold gentle, dry flat",
+    highlights: [
+      "Breathable textured vertical rib knit",
+      "Reinforced ribbed collar, cuffs, and hem",
+      "Soft brushed interior for all-day layering",
+    ],
     description:
       "Soft heavyweight ribbed crewneck sweater crafted for everyday Zudio layering with a relaxed silhouette.",
     price: 899,
@@ -23,6 +34,15 @@ const zudioProducts = [
   },
   {
     name: "Charcoal Oversized Hoodie",
+    sku: "ZUD-HD-102",
+    material: "80% Cotton, 20% Recycled Fleece (340 GSM)",
+    fit: "Oversized Boxy Fit",
+    care: "Machine wash cold inside out, do not bleach",
+    highlights: [
+      "Double-lined structured hood without drawcord clutter",
+      "Deep front kangaroo pocket with bartack stitching",
+      "Pre-shrunk brushed fleece interior",
+    ],
     description:
       "Drop-shoulder fleece hoodie in brushed cotton blend with structured hood and kangaroo pocket.",
     price: 999,
@@ -38,6 +58,15 @@ const zudioProducts = [
   },
   {
     name: "Matte Black Technical Windbreaker",
+    sku: "ZUD-JK-103",
+    material: "100% Water-Resistant Nylon Ripstop",
+    fit: "Regular Utility Fit",
+    care: "Wipe clean or cold gentle wash, line dry",
+    highlights: [
+      "Water-repellent matte finish outer shell",
+      "High stand collar with concealed zip placket",
+      "Breathable mesh lining with dual zip pockets",
+    ],
     description:
       "Lightweight water-resistant zip windbreaker with high collar and clean utilitarian pockets.",
     price: 1299,
@@ -53,6 +82,15 @@ const zudioProducts = [
   },
   {
     name: "Classic Washed Denim Jacket",
+    sku: "ZUD-JK-104",
+    material: "100% Rigid Cotton Indigo Denim (12 oz)",
+    fit: "Classic Trucker Fit",
+    care: "Wash separately in cold water, hang dry",
+    highlights: [
+      "Authentic enzyme-washed indigo finish",
+      "Antique metal shank buttons and twin chest pockets",
+      "Adjustable waist tabs for custom drape",
+    ],
     description:
       "Timeless medium-wash indigo trucker jacket with contrast stitching and metal shank buttons.",
     price: 1499,
@@ -68,6 +106,15 @@ const zudioProducts = [
   },
   {
     name: "Striped Relaxed Poplin Shirt",
+    sku: "ZUD-SH-105",
+    material: "100% Yarn-Dyed Cotton Poplin",
+    fit: "Relaxed Resort Fit",
+    care: "Machine wash cold, warm iron",
+    highlights: [
+      "Crisp high-density poplin weave",
+      "Yarn-dyed vertical stripes that resist fading",
+      "Single chest patch pocket and curved hem",
+    ],
     description:
       "Crisp breathable cotton poplin shirt in yarn-dyed stripes with a chest patch pocket.",
     price: 699,
@@ -83,6 +130,15 @@ const zudioProducts = [
   },
   {
     name: "Minimalist Geometric Boxy Tee",
+    sku: "ZUD-TS-106",
+    material: "100% Combed Cotton Jersey (240 GSM)",
+    fit: "Boxy Street Fit",
+    care: "Machine wash cold, do not iron print",
+    highlights: [
+      "Heavyweight 240 GSM breathable cotton jersey",
+      "High-density tonal geometric print",
+      "1x1 ribbed crew neck that retains shape",
+    ],
     description:
       "240 GSM combed cotton boxy t-shirt featuring subtle tonal geometric artwork.",
     price: 399,
@@ -98,6 +154,15 @@ const zudioProducts = [
   },
   {
     name: "Structured Buckle Crossbody Bag",
+    sku: "ZUD-BG-107",
+    material: "Vegan Pebble Leatherette & Brushed Alloy",
+    fit: "Compact Crossbody (22cm × 15cm)",
+    care: "Wipe with a soft damp cloth",
+    highlights: [
+      "Scratch-resistant matte pebble finish",
+      "Brushed gunmetal buckle with magnetic snap",
+      "Adjustable strap for shoulder or crossbody wear",
+    ],
     description:
       "Compact faux-leather shoulder and crossbody bag with matte metal buckle and adjustable strap.",
     price: 799,
@@ -112,94 +177,100 @@ const zudioProducts = [
     numReviews: 16,
   },
   {
-    name: "Tailored Ivory Linen Overshirt",
+    name: "Straight-Fit Indigo Denim Jeans",
+    sku: "ZUD-JN-108",
+    material: "99% Cotton, 1% Elastane Comfort Denim",
+    fit: "Straight Mid-Rise Fit",
+    care: "Machine wash cold inside out",
+    highlights: [
+      "Subtle comfort stretch for easy movement",
+      "Classic 5-pocket construction with copper rivets",
+      "Clean straight leg opening",
+    ],
     description:
-      "Relaxed women's linen-blend overshirt designed for effortless desk-to-weekend styling.",
-    price: 999,
-    brand: "Zudio Woman",
-    category: "Women",
-    size: ["S", "M", "L"],
-    color: ["Yellow", "Gray"],
-    tags: ["New", "Popular"],
-    stock: 17,
-    images: ["/images/col-women.jpg"],
-    avgRating: 4.9,
-    numReviews: 27,
-  },
-  {
-    name: "Urban Utility Charcoal Jacket",
-    description:
-      "Structured twill jacket layered for clean everyday menswear with concealed snap placket.",
+      "Medium-wash 100% cotton straight-fit jeans with five-pocket styling and durable rivets.",
     price: 1199,
-    brand: "Zudio Urban",
-    category: "Men",
-    size: ["M", "L", "XL"],
-    color: ["Gray", "Green"],
-    tags: ["New"],
-    stock: 25,
-    images: ["/images/col-men.jpg"],
-    avgRating: 4.5,
-    numReviews: 9,
+    brand: "Zudio Denim",
+    category: "Jeans",
+    size: ["S", "M", "L", "XL"],
+    color: ["Blue"],
+    tags: ["New", "Popular"],
+    stock: 30,
+    images: ["/images/prod-jeans.jpg"],
+    avgRating: 4.8,
+    numReviews: 22,
   },
   {
-    name: "Pastel Fleece Pullover Hoodie",
+    name: "Olive Utility Cargo Trousers",
+    sku: "ZUD-TR-109",
+    material: "100% Cotton Ripstop Twill (280 GSM)",
+    fit: "Relaxed Tapered Fit",
+    care: "Machine wash cold, line dry",
+    highlights: [
+      "6-pocket utility layout with gusseted cargo flaps",
+      "Articulated knee pleats for mobility",
+      "Elasticated back waist with belt loops",
+    ],
     description:
-      "Ultra-soft brushed fleece hoodie for youth and casual everyday wear with ribbed cuffs.",
-    price: 599,
-    brand: "Zudio Youth",
-    category: "Hoodies",
-    size: ["S", "M", "L"],
-    color: ["Red", "Blue", "Yellow"],
-    tags: ["Popular"],
-    stock: 40,
-    images: ["/images/col-kids.jpg"],
-    avgRating: 4.6,
+      "Relaxed-fit cotton twill cargo pants featuring bellows side pockets and articulated knees.",
+    price: 1099,
+    brand: "Zudio Urban",
+    category: "Trousers",
+    size: ["S", "M", "L", "XL"],
+    color: ["Green"],
+    tags: ["New", "Popular"],
+    stock: 26,
+    images: ["/images/prod-cargo-pants.jpg"],
+    avgRating: 4.7,
     numReviews: 19,
   },
   {
-    name: "Essential Heavyweight Crewneck",
+    name: "Minimalist Canvas Weekend Tote",
+    sku: "ZUD-BG-110",
+    material: "16 oz Heavy Canvas & Leatherette Trim",
+    fit: "Large Carryall (40cm × 34cm)",
+    care: "Spot clean with mild detergent",
+    highlights: [
+      "Fits a 15-inch laptop and daily essentials",
+      "Reinforced contrast webbing handles",
+      "Interior zippered security pocket",
+    ],
     description:
-      "320 GSM French terry crewneck sweatshirt built for structured comfort and clean drape.",
-    price: 799,
-    brand: "Zudio Essentials",
-    category: "Sweatshirts",
-    size: ["S", "M", "L", "XL"],
-    color: ["Green", "Blue"],
-    tags: ["Popular"],
-    stock: 30,
-    images: ["/images/col-sale.jpg"],
-    avgRating: 4.4,
-    numReviews: 15,
-  },
-  {
-    name: "Studio Relaxed Knit & Denim Set",
-    description:
-      "Minimalist knitwear paired with relaxed-fit denim for effortless studio-to-street styling.",
-    price: 1399,
-    brand: "Zudio Studio",
-    category: "Women",
-    size: ["S", "M", "L"],
-    color: ["Yellow", "Blue"],
-    tags: ["Limited", "New"],
-    stock: 9,
-    images: ["/images/hero-1.jpg"],
-    avgRating: 4.8,
-    numReviews: 12,
-  },
-  {
-    name: "Olive Utility Overshirt & Cargo Drop",
-    description:
-      "Street-ready layered overshirt and wide-leg cargo silhouette built for everyday movement.",
-    price: 1199,
-    brand: "Zudio Street",
-    category: "Tshirts",
-    size: ["S", "M", "L", "XL"],
-    color: ["Green", "Gray"],
-    tags: ["Limited", "New"],
+      "Heavyweight structured canvas tote with contrast black handles and interior zip pocket.",
+    price: 699,
+    brand: "Zudio Accessories",
+    category: "Bags",
+    size: ["M", "L"],
+    color: ["Yellow", "Gray"],
+    tags: ["Popular", "Limited"],
     stock: 18,
-    images: ["/images/hero-2.jpg"],
-    avgRating: 4.7,
-    numReviews: 20,
+    images: ["/images/prod-tote-bag.jpg"],
+    avgRating: 4.6,
+    numReviews: 14,
+  },
+  {
+    name: "Retro Cream Suede Sneakers",
+    sku: "ZUD-FW-111",
+    material: "Faux Leather Upper, Suede Overlays & Gum Rubber Sole",
+    fit: "True to Size",
+    care: "Brush suede gently, wipe sole with damp cloth",
+    highlights: [
+      "Cushioned memory-foam insole for all-day comfort",
+      "Perforated toe box for breathability",
+      "High-grip textured gum rubber cupsole",
+    ],
+    description:
+      "Low-top court-inspired sneakers with suede overlays and cushioned everyday cupsole.",
+    price: 1599,
+    brand: "Zudio Footwear",
+    category: "Footwear",
+    size: ["M", "L", "XL"],
+    color: ["Yellow", "Gray"],
+    tags: ["New", "Popular"],
+    stock: 20,
+    images: ["/images/prod-sneakers.jpg"],
+    avgRating: 4.9,
+    numReviews: 27,
   },
 ];
 
@@ -211,12 +282,11 @@ async function seedProducts() {
     await mongoose.connect(process.env.MONGODB_URL);
     console.log("Connected to MongoDB for replacing inventory...");
 
-    // Replace all existing products so every item in DB is Zudio-themed with a unique image
     const deleted = await Product.deleteMany({});
     const inserted = await Product.insertMany(zudioProducts);
 
     console.log(
-      `Inventory replaced: removed ${deleted.deletedCount} old items, inserted ${inserted.length} unique Zudio products.`
+      `Inventory replaced: removed ${deleted.deletedCount} old items, inserted ${inserted.length} item-only Zudio products.`
     );
     await mongoose.disconnect();
     process.exit(0);

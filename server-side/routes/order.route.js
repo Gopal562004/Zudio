@@ -6,6 +6,7 @@ const {
   getOrderById,
   updateOrderStatus,
   deleteOrder,
+  requestOrderReturn,
 } = require("../controllers/order.controller");
 
 const router = express.Router();
@@ -18,6 +19,9 @@ router.get("/my-orders", protect, getUserOrders);
 
 // Get order details by ID
 router.get("/:id", protect, getOrderById);
+
+// Request return & refund (Customer)
+router.put("/:id/return", protect, requestOrderReturn);
 
 // Update order status (Admin only)
 router.put("/:id/status", protect, isAdmin, updateOrderStatus);

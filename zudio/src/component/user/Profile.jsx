@@ -13,6 +13,9 @@ import {
   LocateFixed,
   Home,
   Briefcase,
+  Truck,
+  RotateCcw,
+  IndianRupee,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { getMyProfile, updateMyProfile } from "../../mongo/authServices";
@@ -32,7 +35,7 @@ const emptyAddress = {
 
 const Profile = () => {
   const [profile, setProfile] = useState(null);
-  const [ordersCount, setOrdersCount] = useState(0);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -75,7 +78,7 @@ const Profile = () => {
           const list = Array.isArray(ordersRes.value)
             ? ordersRes.value
             : ordersRes.value?.orders || [];
-          setOrdersCount(list.length);
+          setOrders(list);
         }
       } catch {
         toast.error("Failed to load profile details.");
@@ -244,19 +247,7 @@ const Profile = () => {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="border border-neutral-200 p-4 bg-neutral-50">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-wider text-neutral-500">
-              Account Role
-            </span>
-            <User className="w-4 h-4 text-neutral-600" />
-          </div>
-          <p className="text-lg font-semibold mt-2 capitalize">
-            {profile?.role || "Customer"}
-          </p>
-        </div>
-
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           to="/profile/myorders"
           className="border border-neutral-200 hover:border-black p-4 bg-white transition-colors"
@@ -267,24 +258,92 @@ const Profile = () => {
             </span>
             <ShoppingBag className="w-4 h-4 text-neutral-600" />
           </div>
-          <p className="text-lg font-semibold mt-2">{ordersCount}</p>
+          <p className="text-xl font-semibold mt-2">{orders.length}</p>
         </Link>
 
         <Link
-          to="/profile/wishlist"
+          to="/profile/myorders"
           className="border border-neutral-200 hover:border-black p-4 bg-white transition-colors"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase tracking-wider text-neutral-500">
-              Wishlist Items
+              Active Tracking
             </span>
-            <Heart className="w-4 h-4 text-neutral-600" />
+            <Truck className="w-4 h-4 text-neutral-600" />
           </div>
-          <p className="text-lg font-semibold mt-2">
-            {profile?.wishlist?.length || 0}
+          <p className="text-xl font-semibold mt-2">
+            {
+              orders.filter(
+                (o) =>
+                  o.orderStatus !== "Delivered" &&
+                  o.orderStatus !== "Cancelled"
+              ).length
+            }
           </p>
         </Link>
+
+        <Link
+          to="/profile/myorders"
+          className="border border-neutral-200 hover:border-black p-4 bg-white transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wider text-neutral-500">
+              Returns / Refunds
+            </span>
+            <RotateCcw className="w-4 h-4 text-neutral-600" />
+          </div>
+          <p className="text-xl font-semibold mt-2">
+            {
+              orders.filter(
+                (o) => o.returnStatus && o.returnStatus !== "None"
+              ).length
+            }
+          </p>
+        </Link>
+
+        <div className="border border-neutral-200 p-4 bg-neutral-50">
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wider text-neutral-500">
+              Total Spent
+            </span>
+            <IndianRupee className="w-4 h-4 text-neutral-600" />
+          </div>
+          <p className="text-xl font-semibold mt-2">
+            ₹
+            {orders
+              .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
+              .toLocaleString("en-IN")}
+          </p>
+        </div>
       </div>
+
+      {/* Recent Order Tracking Snapshot */}
+      {orders.length > 0 && (
+        <div className="border border-neutral-200 p-5 bg-white flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] uppercase tracking-wider text-neutral-500">
+              Latest Order Tracking
+            </p>
+            <p className="text-sm font-semibold">
+              #{orders[0]._id?.slice(-8).toUpperCase()} •{" "}
+              <span className="text-neutral-600 font-normal">
+                Status: {orders[0].orderStatus || "Processing"}
+              </span>
+            </p>
+            {orders[0].trackingNumber && (
+              <p className="text-xs font-mono text-neutral-500">
+                Tracking ID: {orders[0].trackingNumber}
+              </p>
+            )}
+          </div>
+          <Link
+            to="/profile/myorders"
+            className="px-4 py-2 bg-black text-white text-xs uppercase tracking-wider font-semibold hover:bg-neutral-800 transition"
+          >
+            View Tracking & Returns
+          </Link>
+        </div>
+      )}
 
       {/* Personal Information Form */}
       <div className="border border-neutral-200 p-5 sm:p-6 bg-white">

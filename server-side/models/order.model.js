@@ -47,6 +47,48 @@ const orderSchema = new mongoose.Schema({
     default: "Processing",
     enum: ["Processing", "Shipped", "Delivered", "Cancelled"],
   },
+  trackingNumber: {
+    type: String,
+    default: "",
+  },
+  trackingHistory: [
+    {
+      status: { type: String, required: true },
+      location: { type: String, default: "Zudio Fulfillment Center" },
+      note: { type: String, default: "" },
+      timestamp: { type: Date, default: Date.now },
+    },
+  ],
+  returnStatus: {
+    type: String,
+    default: "None",
+    enum: ["None", "Requested", "Approved", "Picked Up", "Refunded"],
+  },
+  returnReason: {
+    type: String,
+    default: "",
+  },
+  refundStatus: {
+    type: String,
+    default: "None",
+    enum: ["None", "Processing", "Refunded"],
+  },
+  refundAmount: {
+    type: Number,
+    default: 0,
+  },
+  deliveryMethod: {
+    type: String,
+    default: "Standard",
+  },
+  orderNotes: {
+    type: String,
+    default: "",
+  },
+  discountAmount: {
+    type: Number,
+    default: 0,
+  },
   totalAmount: {
     type: Number,
     required: true,

@@ -1,5 +1,9 @@
+const dns = require("dns");
 const mongoose = require("mongoose");
 require("dotenv").config(); // Ensure dotenv is loaded
+
+// Use public DNS servers so mongodb+srv SRV lookups don't time out on local routers
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 // Function to connect to the database
 const connectDB = async () => {

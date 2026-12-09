@@ -11,6 +11,7 @@ import {
   removeFromWishlist,
 } from "../../mongo/wishlistServices";
 import { toast } from "react-toastify";
+import { useCartDrawer } from "../shared/CartDrawerContext";
 import {
   ChevronRight,
   Filter,
@@ -32,6 +33,7 @@ import { useNavigate } from "react-router-dom";
 const ProductCategories = ({ products, viewMode = "grid" }) => {
   const navigate = useNavigate();
   const [wishlistIds, setWishlistIds] = useState([]);
+  const { addQuickItem } = useCartDrawer();
 
   useEffect(() => {
     const token = localStorage.getItem("zudioToken");
@@ -211,6 +213,7 @@ const ProductCategories = ({ products, viewMode = "grid" }) => {
           className="group cursor-pointer"
         >
           <div
+            data-cursor="VIEW"
             onClick={() => handleProductClick(product)}
             className="relative overflow-hidden bg-gray-50 aspect-square mb-3 rounded"
           >
@@ -260,6 +263,33 @@ const ProductCategories = ({ products, viewMode = "grid" }) => {
                 Low Stock
               </motion.span>
             )}
+
+            {/* Quick-Size Add Bar on Hover */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="hidden sm:flex absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-xs border-t border-neutral-200 px-2 py-1.5 items-center justify-between gap-1 translate-y-full group-hover:translate-y-0 transition-transform duration-200"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">
+                Quick Add:
+              </span>
+              <div className="flex items-center gap-1">
+                {(product.size?.length ? product.size : ["S", "M", "L", "XL"])
+                  .slice(0, 4)
+                  .map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addQuickItem(product._id, 1, `${product.name} (${sz})`);
+                      }}
+                      className="px-1.5 py-0.5 text-[10px] font-semibold border border-neutral-300 hover:bg-black hover:text-white hover:border-black transition-colors cursor-pointer"
+                    >
+                      {sz}
+                    </button>
+                  ))}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-1">

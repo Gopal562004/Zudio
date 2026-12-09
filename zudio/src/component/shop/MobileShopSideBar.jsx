@@ -38,13 +38,16 @@ const MobileShopSideBar = ({ isOpen, onClose, onFilterChange }) => {
   // Filter data
   const filterData = {
     categories: [
-      { name: "Bags", count: 4 },
-      { name: "Hoodies", count: 5 },
-      { name: "Jackets", count: 25 },
-      { name: "Men", count: 23 },
-      { name: "Sweatshirts", count: 10 },
-      { name: "Tshirts", count: 15 },
-      { name: "Women", count: 24 },
+      { name: "Bags", count: 2 },
+      { name: "Footwear", count: 1 },
+      { name: "Hoodies", count: 1 },
+      { name: "Jackets", count: 2 },
+      { name: "Jeans", count: 1 },
+      { name: "Men", count: 1 },
+      { name: "Sweatshirts", count: 1 },
+      { name: "Trousers", count: 1 },
+      { name: "Tshirts", count: 1 },
+      { name: "Women", count: 1 },
     ],
     prices: [
       "₹1-₹500",

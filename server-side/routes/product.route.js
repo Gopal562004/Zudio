@@ -17,7 +17,7 @@ router.delete("/:id", protect, isAdmin, deleteProduct); // Delete product
 
 // Accessible by all
 router.get("/", getProducts); // Get all products
-router.get("/search", protect, searchProductsByName); // Search product by name
-router.get("/:id", protect, getProductById); // Get product by ID
+router.get("/search", searchProductsByName); // Search product by name
+router.get("/:id", getProductById); // Get product by ID
 
 module.exports = router;
